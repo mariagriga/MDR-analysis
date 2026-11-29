@@ -1,16 +1,3 @@
-"""
-Сбор улик для оценки класса риска MDR (зелёный / жёлтый / красный).
-
-Для каждой компании из master_dk.csv:
-  * главная страница сайта (+ до 2 страниц product/produkter/solutions) -> чистый текст
-  * годовой отчёт (xhtml с Virk) -> раздел "hovedaktivitet"/описание деятельности
-Ищем ключевые слова (class IIa/IIb/III, implant, sterile, notified body, CE, software ...)
-и сохраняем короткие фрагменты вокруг них.
-
-Запуск:  python3 pipeline/06_mdr_class_evidence.py  ->  snapshot_*/mdr_evidence.jsonl
-Кэш: raw/evidence_cache
-"""
-
 import hashlib
 import html
 import json

@@ -1,24 +1,3 @@
-"""
-Пересборка CVR-обогащения для датских производителей из EUDAMED.
-
-Что исправляет по сравнению с первой версией CVR-обогащения:
-  1. У ~30% акторов в поле EUROPEAN_VAT_NUMBER стоит не CVR, а P-номер
-     (10 цифр, начинается с "10" — номер производственной единицы).
-     Раньше от него отрезались последние 8 цифр -> несуществующий CVR -> пусто
-     (так "пропали" Ambu, Novo Nordisk, Oticon, 3Shape, GN Hearing и др.).
-     Теперь P-номер переводится в CVR: ищем компанию по названию в apicvr.dk
-     и подтверждаем совпадение по списку её P-единиц (p_units).
-  2. cvr_status раньше содержал форму компании (ApS/A/S). Теперь:
-     company_form = форма, cvr_status = реальный статус (NORMAL / OPHØRT / ...).
-  3. Добавлены владельцы (ejere): список, есть ли владелец-компания и иностранный владелец.
-
-Важно про численность: CVR даёт сотрудников ДАТСКОГО юрлица, а не группы.
-Coloplast A/S в CVR ~1 500, хотя у группы ~16 000 по миру.
-
-Запуск:  python3 pipeline/02_cvr_enrichment.py
-Результат: snapshot_*/companies_dk.csv  (1 строка = 1 SRN, ключ CVR)
-"""
-
 import json
 import re
 import time
@@ -69,7 +48,7 @@ def parse_ids(vat):
     vat = str(vat or "")
     p = re.search(r"(?<!\d)(10\d{8})(?!\d)", vat)
     cvr = re.search(r"(?<!\d)(\d{8})(?!\d)", re.sub(r"(?<!\d)10\d{8}(?!\d)", " ", vat.replace(" ", "")))
-    if not cvr:  # "DK12345678"
+    if not cvr: 
         m = re.search(r"DK\s?(\d{8})", vat, re.I)
         cvr = m
     return (cvr.group(1) if cvr else None), (p.group(1) if p else None)
@@ -105,12 +84,12 @@ def resolve(row):
             return d, cvr, "vat=cvr"
     zip_ = str(row.get("ACT_ADDR_POSTAL_ZONE") or "").strip()
     cands = search_candidates(row["NAME"])
-    if pnr:   # точное подтверждение по P-единице
+    if pnr: 
         for c in cands:
             d = get(str(c["vat"]))
             if d and any(str(u.get("p_number")) == pnr for u in d.get("p_units") or []):
                 return d, str(c["vat"]), "p_number"
-    for c in cands:  # название + индекс
+    for c in cands:  
         if norm(c.get("name")) == norm(row["NAME"]) and str(c.get("zipcode")) == zip_:
             return get(str(c["vat"])), str(c["vat"]), "name+zip"
     for c in cands:

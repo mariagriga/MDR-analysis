@@ -1,18 +1,3 @@
-"""
-EUDAMED Public API (Production v2.27.0) -> датские производители и их устройства.
-
-Шаблон из официального гайда:
-  GET https://api.datalake.sante.service.ec.europa.eu/eudamed/actors
-      ?ACT_COUNTRY_ISO2_CODE=DK&ACTOR_TYPE=Manufacturer&format=json&api-version=v1.0
-  GET .../eudamed/udi?mf_srn=<SRN>&format=json&api-version=v1.0
-  GET .../eudamed/reference?CODE=RISK_CLASS_ID&LANGUAGE=en&format=json&api-version=v1.0
-Пагинация: по 100 записей, следующая страница в "nextLink".
-
-Запуск:  pip install -r requirements.txt
-         python3 pipeline/01_eudamed_actors.py
-Результат: data/snapshot_YYYY-MM-DD/ (raw JSON + CSV).
-"""
-
 import json
 import time
 from datetime import date
@@ -69,28 +54,26 @@ def key(v):
     return None if pd.isna(v) else str(int(float(v)))
 
 
-# 1. Справочники
 ref = {}
 for code in REF_CODES:
     rows = get_all("reference", {"CODE": code, "LANGUAGE": LANG})
     dump(f"ref_{code}", rows)
     ref[code] = {key(x["ID"]): x["VALUE"] for x in rows}
 
-# 2. Производители с адресом в Дании
 actors = get_all("actors", {"ACT_COUNTRY_ISO2_CODE": COUNTRY, "ACTOR_TYPE": "Manufacturer"})
 dump("actors", actors)
 act = pd.DataFrame(actors)
-# страховка: оставляем только DK-производителей, даже если фильтр API сработал шире
+
 act = act[(act["ACT_COUNTRY_ISO2_CODE"].str.upper() == COUNTRY)
           & (act["ACTOR_TYPE"].str.lower() == "manufacturer")].copy()
-# CVR из VAT: DK12345678 -> 12345678
+
 act["CVR"] = (act.get("EUROPEAN_VAT_NUMBER", pd.Series(dtype=str))
               .astype(str).str.replace(r"\D", "", regex=True).str[-8:]
               .where(lambda x: x.str.len() == 8))
 act.to_csv(OUT / "actors_dk.csv", index=False)
 print(f"Производителей DK: {len(act)}, с CVR из VAT: {act['CVR'].notna().sum()}")
 
-# 3. Устройства каждого датского производителя
+
 devices = []
 probe = s.get(f"{BASE}/udi", params={**COMMON, "risk_class_id": "-10"}, timeout=15)
 if probe.status_code == 404:
@@ -114,7 +97,6 @@ if not dev.empty:
             dev[code.replace("_ID", "")] = dev[code].map(key).map(m)
 dev.to_csv(OUT / "devices_dk.csv", index=False)
 
-# 4. Сводка по производителю (по Basic UDI-DI = семейство устройств)
 if not dev.empty and {"MF_SRN", "BASIC_UDI"}.issubset(dev.columns):
     d = dev.drop_duplicates(["MF_SRN", "BASIC_UDI"])
     impl = d["IMPLANTABLE"].fillna(0).astype(float) == 1 if "IMPLANTABLE" in d else False

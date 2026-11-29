@@ -1,12 +1,3 @@
-"""
-Сборка мастер-таблицы для Google Sheets из companies_dk_extra.csv.
-
-Здесь же второй проход фильтра по численности (потолок ~3 000 по группе):
-дочки гигантов, которые видны только через мажоритарного владельца
-(Demant, WS Audiology, Koch/Phillips-Medisize), исключаются.
-
-Запуск:  python3 pipeline/05_build_master.py  ->  snapshot_*/master_dk.csv
-"""
 
 import re
 from pathlib import Path
@@ -21,7 +12,7 @@ x = pd.read_csv(OUT / f"companies_dk_extra{TAG}.csv", dtype={"CVR": str, "majori
 GIANT_OWNERS = r"Demant|WS Audiology|Phillips-Medisize Holdings"
 INVESTOR = r"invest|capital|venture|fund|fond|partners|bidco|holdco|equity|k/s|growth|eifo|vækstfonden|eksport- og investering"
 
-if TAG != "_large":  # блок крупных групп (решение 24.11) собирается без этого фильтра
+if TAG != "_large":
     x = x[~x["majority_owner"].fillna("").str.contains(GIANT_OWNERS, case=False)].copy()
 
 

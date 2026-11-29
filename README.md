@@ -36,13 +36,11 @@ pip install -r requirements.txt
 
 Every step reads and writes the newest `data/snapshot_YYYY-MM-DD/` folder. Responses are cached in `raw/`, so re-runs are fast.
 
-```bash
-python3 pipeline/01_eudamed_actors.py      # creates data/snapshot_<today>/
+python3 pipeline/01_eudamed_actors.py    
 python3 pipeline/02_cvr_enrichment.py
 python3 pipeline/03_filter_stage1.py
 python3 pipeline/04_enrich_extra.py
-python3 pipeline/05_build_master.py        # -> master_dk.csv, upload to the sheet
-```
+python3 pipeline/05_build_master.py       
 
 Optional evidence steps:
 - `06_mdr_class_evidence.py`: run after step 05.

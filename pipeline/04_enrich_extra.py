@@ -1,19 +1,3 @@
-"""
-Дообогащение компаний, прошедших фильтр этапа 1 (companies_dk_stage1_passed.csv).
-
-Источники (все открытые, без логина):
-  1. apicvr.dk  /{cvr}/direktion-og-ansvarlig  -> руководитель (контакт) + владельцы с CVR
-  2. Virk, индекс публикаций (distribution.virk.dk/offentliggoerelser) -> последний годовой
-     отчёт: ссылка + XBRL-факты (средняя численность, выручка / валовая прибыль, результат).
-     Для дочек датского холдинга берём ещё численность из отчёта мажоритарного владельца
-     (часто это консолидированный отчёт группы) -> employees_parent_report.
-  3. Сайт компании -> описание (meta description / og:description / title) и ссылка на LinkedIn,
-     если она есть на сайте. Сам LinkedIn не скрейпится.
-
-Запуск:  python3 pipeline/04_enrich_extra.py   ->  snapshot_*/companies_dk_extra.csv
-Все ответы кэшируются в raw/extra_cache, повторный запуск быстрый.
-"""
-
 import gzip
 import hashlib
 import html
@@ -45,13 +29,12 @@ def cached(key, fn):
         return json.loads(f.read_text(encoding="utf-8"))
     try:
         v = fn()
-    except Exception as e:  # сеть / парсинг — пишем пусто, чтобы не падать
+    except Exception as e:  
         v = {"_error": str(e)[:200]}
     f.write_text(json.dumps(v, ensure_ascii=False), encoding="utf-8")
     return v
 
 
-# ---------------------------------------------------------------- 1. руководство
 def direktion(cvr):
     def f():
         time.sleep(0.3)
@@ -60,7 +43,6 @@ def direktion(cvr):
     return cached(f"dir:{cvr}", f) or {}
 
 
-# ---------------------------------------------------------------- 2. годовые отчёты
 TAGS = ["AverageNumberOfEmployees", "Revenue", "GrossProfitLoss", "ProfitLoss"]
 
 
@@ -106,8 +88,6 @@ def annual_report(cvr):
         return res
     return cached(f"ar:{cvr}", f) or {}
 
-
-# ---------------------------------------------------------------- 3. сайт
 def clean_url(u):
     u = str(u or "").strip()
     if not u or u.lower() in ("nan", "none"):
@@ -136,8 +116,6 @@ def website(url):
                 "linkedin": li[0].rstrip("/") if li else None}
     return cached(f"web:{url}", f) or {}
 
-
-# ---------------------------------------------------------------- запуск
 cvrs = c["CVR"].dropna().unique().tolist()
 print("[1/3] Руководство (CVR)...")
 dirs = {cvr: direktion(cvr) for cvr in cvrs}
@@ -146,7 +124,6 @@ print("[2/3] Годовые отчёты (Virk)...")
 with ThreadPoolExecutor(6) as ex:
     reps = dict(zip(cvrs, ex.map(annual_report, cvrs)))
 
-# мажоритарный владелец (>50%)
 def majority_owner(owners):
     best = None
     for o in owners or []:

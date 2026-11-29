@@ -1,16 +1,3 @@
-"""
-Поиск нотифицированного органа (NB) для компаний вкладки Green (IIa-III).
-
-Для каждой компании: главная страница сайта -> ссылки на quality / certificates /
-downloads / regulatory / IFU -> HTML-страницы и PDF (декларации, сертификаты, IFU).
-В тексте ищем номер NB рядом со знаком CE ("CE 0123") или словами notified body,
-а также названия органов. Номер переводим в название по справочнику NB ниже.
-
-Вход:  snapshot_*/nb_input.csv (CVR, url)
-Выход: snapshot_*/nb_scan.jsonl  (кандидаты + ссылка-источник)
-Кэш:   snapshot_*/raw/nb_cache
-"""
-
 import hashlib
 import html
 import io

@@ -1,13 +1,10 @@
-# Data: snapshots, API caches, outputs (contain names/emails of real people)
 data/
 
-# Python
 __pycache__/
 *.py[cod]
 .venv/
 venv/
 
-# Logs and OS / editor files
 *.log
 .DS_Store
 .idea/
